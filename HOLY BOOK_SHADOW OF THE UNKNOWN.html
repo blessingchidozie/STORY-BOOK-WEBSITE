@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Holy Book — Shadow of the Unknown</title>
+  <style>
+    :root{--bg:#f6f7fb;--card:#ffffff;--muted:#6b7280;--accent:#6f42c1;--text:#0f172a}
+    [data-theme="dark"]{--bg:#0b1020;--card:#0f1725;--muted:#9aa4b2;--accent:#8b5cf6;--text:#e6eef8}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, 'Helvetica Neue', Arial;background:var(--bg);color:var(--text);line-height:1.6}
+    header{display:flex;align-items:center;gap:16px;padding:18px 24px;background:linear-gradient(90deg, rgba(111,66,193,0.08), transparent);border-bottom:1px solid rgba(0,0,0,0.04)}
+    .logo{display:flex;gap:12px;align-items:center}
+    .logo .mark{width:56px;height:56px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#1e90ff);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:18px}
+    .title{font-size:18px;font-weight:700}
+    .subtitle{font-size:12px;color:var(--muted)}
+    .container{display:grid;grid-template-columns:320px 1fr;gap:20px;padding:20px;max-width:1100px;margin:20px auto}
+    @media (max-width:900px){.container{grid-template-columns:1fr;}.toc{order:2}}
+
+    /* TOC */
+    .toc{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 6px 18px rgba(16,24,40,0.04);height:calc(100vh - 160px);overflow:auto}
+    .search{display:flex;gap:8px;margin-bottom:12px}
+    .search input{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);outline:none}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .btn{padding:8px 10px;border-radius:8px;border:none;background:linear-gradient(180deg,var(--accent),#4f46e5);color:white;cursor:pointer}
+    .small{padding:6px 8px;font-size:13px}
+    .chapter-list{list-style:none;padding:0;margin:0}
+    .chapter-item{padding:10px;border-radius:8px;margin-bottom:6px;cursor:pointer}
+    .chapter-item.active{background:linear-gradient(90deg, rgba(111,66,193,0.08), transparent);font-weight:600}
+    .chapter-item .meta{font-size:12px;color:var(--muted)}
+
+    /* Reader */
+    .reader{background:var(--card);padding:20px;border-radius:12px;box-shadow:0 6px 18px rgba(16,24,40,0.04);min-height:60vh}
+    .reader .chapter-title{font-size:22px;margin:0 0 8px}
+    .reader .chapter-body{font-size:16px;margin-bottom:18px}
+    .reader .reader-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}
+    .controls-row{display:flex;gap:10px;align-items:center}
+    .progress{height:8px;background:rgba(0,0,0,0.06);border-radius:999px;overflow:hidden;flex:1}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#4f46e5);width:0%}
+
+    /* Library */
+    .library {background: var(--card);padding: 20px;border-radius: 12px;box-shadow: 0 6px 18px rgba(16,24,40,0.04);min-height: 60vh}
+    .image-grid {display: grid;grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));gap: 16px;}
+    .image-grid img {width: 100%;border-radius: 12px;box-shadow: 0 4px 10px rgba(0,0,0,0.1);object-fit: cover;}
+
+    /* Utility */
+    .hidden{display:none}
+    footer{max-width:1100px;margin:12px auto 60px;color:var(--muted);font-size:13px}
+    .meta-bubble{background:rgba(0,0,0,0.04);padding:6px 8px;border-radius:999px;font-size:13px}
+    .bookmark{background:transparent;border:1px dashed rgba(0,0,0,0.06);padding:6px 8px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <div class="mark">HS</div>
+      <div>
+        <div class="title">Holy Book — Shadow of the Unknown</div>
+        <div class="subtitle">An original 20-chapter illustrated storybook</div>
+      </div>
+    </div>
+    <div style="flex:1"></div>
+    <div class="meta-bubble" id="last-read">Last read: —</div>
+    <button class="btn small" id="toggle-theme">Dark</button>
+    <button class="btn small" id="toggle-library">Library</button>
+  </header>
+
+  <main class="container">
+    <aside class="toc" aria-label="Table of contents">
+      <div class="search">
+        <input id="search" placeholder="Search chapters or text..." />
+        <button class="btn small" id="clear-search">Clear</button>
+      </div>
+      <div class="controls">
+        <button class="btn small" id="play">Play</button>
+        <button class="btn small" id="pause">Pause</button>
+        <button class="btn small" id="bookmark-current">Bookmark</button>
+        <button class="btn small" id="download-chapter">Download</button>
+      </div>
+      <div style="margin-bottom:8px;color:var(--muted);font-size:13px">Chapters</div>
+      <ul class="chapter-list" id="chapter-list"></ul>
+      <div style="margin-top:12px;color:var(--muted);font-size:13px">Bookmarks</div>
+      <ul id="bookmarks" style="list-style:none;padding:0;margin:6px 0 0 0"></ul>
+    </aside>
+
+    <section class="reader" id="reader" tabindex="0">
+      <h1 class="chapter-title" id="chapter-title">Welcome to Shadow of the Unknown</h1>
+      <div class="chapter-body" id="chapter-body">
+        <p>Open the table of contents and choose a chapter to begin reading. Use the controls to change font size, toggle dark mode, listen to the chapter, or bookmark your place.</p>
+      </div>
+      <div class="reader-footer">
+        <div class="controls-row">
+          <button class="btn small" id="prev">Prev</button>
+          <button class="btn small" id="next">Next</button>
+          <label style="display:flex;align-items:center;gap:8px">Font size <input id="font-size" type="range" min="14" max="22" value="16"/></label>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;width:40%">
+          <div class="progress" title="Reading progress"><i id="progress-bar"></i></div>
+          <div style="min-width:90px;text-align:right;color:var(--muted);font-size:13px" id="loc">0 / 20</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="library hidden" id="library">
+      <h1 style="font-size:22px;margin-bottom:12px">Image Library</h1>
+      <div class="image-grid" id="image-grid"></div>
+    </section>
+  </main>
+
+  <footer>
+    Built with ❤️ By Blessing — features: TOC, search, bookmarks, speech synthesis (play/pause), dark mode, download chapter, responsive layout, image library.
+  </footer>
+
+  <script>
+    
+    const chapters = [
+      {id:0,title:"Prologue — The Holy Book", body:`Prologue – The Son of God
+
+Narration (Opening Text):
+
+“In a world of radiant cities… beauty concealed countless secrets.
+Secrets that men were never meant to touch.”
+
+“Out of greed for power, corrupt nobles and officials trespassed into the forbidden unknown, believing they would ascend above all.”
+
+“But what they unearthed did not bless them… it devoured them. Their souls twisted, their hearts blackened… until they became devils.”
+
+“Mad with corruption, they turned their blades upon their own people. The very guardians of the kingdom… became its executioners.”
+
+“Blood filled the streets. The kingdom burned… not from foreign invaders, but from the hands sworn to protect it.”
+
+“Yet, when despair was certain, one man stepped forward. A figure burdened with unfathomable power.”
+
+“He faced the devils alone… and triumphed.”
+
+“His name was carved into eternity… a legend spoken in reverence.”
+
+“Even now… he is remembered as—The Son of God.”`},
+      {id:1,title:"Chapter 1 — The Boy Born With a Book", body:`Chapter 1 – “The Boy Born With a Book”
+
+PAGE 1 – The Birth
+PANEL 1 – Dimly lit room in a wooden house. A woman, exhausted and drenched in sweat, holds her newborn.
+Caption: “Fifteen years ago…”
+
+PANEL 2 – Close-up of the baby’s tiny hands clutching a glowing, ancient spell book. Pages flip by themselves, a soft hum filling the room.
+Sound effect: SHUUUUM…
+
+PANEL 3 – The woman stares, wide-eyed, tears welling.
+Mother (whispering): “…He’s… born with a book?”
+
+PANEL 4 – Outside, villagers gather, whispering with nervous awe.
+Villager 1: “The child came holding a spell book.”
+Villager 2: “That’s… unnatural. A bad omen.”
+
+PANEL 5 – Overhead shot of the crowd pressing closer.
+Caption: “And so… the world’s eyes turned toward him.”
+
+PANEL 6 – Fade to black.
+Caption: “His name… was Leo.”
+
+PAGE 2 – Fifteen Years Later
+
+PANEL 1 – Morning in a lively town. Kids run around, merchants shout, bells toll.
+Caption: “Today marks the Awakening Ceremony.”
+
+PANEL 2 – Leo, now 15, walks beside his cheerful childhood friend. Leo yawns exaggeratedly, swinging his satchel carelessly.
+Friend: “Leo! Hurry up, we’ll be late!”
+Leo (grinning): “Relax. The ceremony won’t start without its most handsome participant.”
+Friend (rolling eyes): “You mean the most stared-at participant.”
+
+PANEL 3 – The grand church looms. Leo smirks.
+Leo: “Wow… that’s a big door. Think if I kick it, it’ll open faster?”
+Friend: “Please don’t. You’ll get us banned before we even awaken.”
+
+PANEL 4 – Inside, Leo’s father (priest robes) stands sternly, but with a hint of worry.
+Father: “Leo… you don’t have to attend. You already have your book.”
+Leo (scratching head, playful smile): “Yeah, but what kind of hero skips the prologue? I’ll go.”
+
+PANEL 5 – Father sighs, a small smile breaking through.
+Father: “…You really are impossible.”
+
+PAGE 3 – The Square
+
+PANEL 1 – Leo and his friend enter a bustling square, teens lined up, whispers spreading as people notice him.
+Friend: “They’re already staring.”
+Leo (mock bowing): “Don’t worry, I’ll sign autographs later.”
+
+PANEL 2 – Wide shot: ceremonial platform with glowing banners.
+Leo (pointing dramatically): “If I trip on that stage, promise you’ll laugh.”
+Friend: “Oh, I definitely will.”
+
+PANEL 3 – Teens stand before the glowing magic circle. Ceremony master raises his staff.
+Ceremony Master: “Step forward.”
+
+PANEL 4 – Close-up of the glowing emblem on the circle, pulsing faintly.
+Caption: “As if it recognized him…”
+
+PANEL 5 – Ceremony master’s gaze shifts to Leo.
+Ceremony Master (thinking): “…The boy born with a book.”
+
+PANEL 6 – Black page.
+Caption: “And so… the Awakening begins.”`},
+      {id:2,title:"page 2 — The boy born with a book", body:`Chapter 1 – “The Boy Born With a Book” (Edited Masterpiece)
+
+PAGE 4 – The Ceremony Begins
+
+PANEL 1 – Wide shot of teens in ceremonial robes, lined up inside the grand hall. The sunlight through stained glass paints the floor in shifting sigils of red, blue, and gold.
+
+Ceremony Master (raising staff):
+“Step forward when your name is called. Today, your bond with the spell book shall awaken… and with it, your place in this world.”
+
+PANEL 2 – A girl steps into the glowing circle, light wraps around her like silk. A book of shimmering blue crystal appears in her hands.
+
+Crowd (whispering in awe):
+“Water affinity!”
+“Her path will be smooth.”
+
+PANEL 3 – Several other teens step forward, receiving books wreathed in fire, earth, wind. Their auras blaze with colored light.
+
+PANEL 4 – Akiro, hands shaking, steps forward nervously.
+
+Friend in crowd (calling out):
+“Go, Akiro! The ancestors are watching!”
+
+PAGE 5 – The First Shock
+
+PANEL 1 – Akiro in the circle, the Ceremony Master chants. The glyphs glow faintly… then sputter, fade, and die.
+
+Sound effect: Pssshhh—
+
+Akiro (confused, weakly):
+“…What…?”
+
+PANEL 2 – The Ceremony Master lowers his staff, his face grim.
+
+Ceremony Master (low, heavy):
+“…No spell book has answered your soul.”
+
+PANEL 3 – Murmurs ripple through the hall like venomous whispers.
+
+Crowd (whispering):
+“Unchosen…”
+“His blood carries no echo of magic.”
+“A hollow child.”
+
+PANEL 4 – Akiro clenches his fists, forcing a smile though his lips tremble.
+
+Akiro (thinking):
+“Not here… don’t break here…”
+
+PAGE 6 – The Second Shock
+
+PANEL 1 – The Ceremony Master calls:
+“Leo Solane.”
+
+Leo steps forward with his usual playful grin, hands behind his head.
+
+Crowd (buzzing):
+“That’s the boy… born already holding a book.”
+“They say he’s destined.”
+
+PANEL 2 – Leo enters the circle. The glyphs flare brilliantly—then in an instant, the light collapses, fading into dead silence.
+
+PANEL 3 – The entire hall gasps.
+
+Crowd:
+“Impossible!”
+“The boy of prophecy… empty?”
+
+PANEL 4 – Ceremony Master scowls, voice grave.
+
+Ceremony Master:
+“No mana flows within him. No element answers his call.”
+
+PANEL 5 – Close-up of Leo’s smile faltering. For once, his eyes hold no spark—just a small shadow of doubt.
+
+Leo (thinking, almost whispering):
+“No magic…? Then… what was I born for…?”
+
+PANEL 6 – Wide shot: Leo and Akiro both stand apart, isolated while the whispers cut into them like blades.
+
+Crowd (mocking):
+“Two void-born in one ceremony…”
+“Unworthy of the books…”
+“Wastes… cursed blood.”
+
+PANEL 7 – Close-up on Leo, forcing a grin again, but this time it’s brittle, almost pitiful.
+
+Leo (thinking):
+“Heh… guess even fate thinks I’m a joke.”
+
+PANEL 8 – Fade to black.
+
+PAGE 7 – Night Falls 🌙
+
+PANEL 1 – A solemn night. The ceremonial hall looms empty, its torches swaying in the breeze. Shadows crawl across the ancient stone.
+
+PANEL 2 – Inside a small room, Leo sits by the window, gazing at the pale moonlight. His unopened spell book rests on the table beside him.
+
+Leo (thinking): “No mana… no attribute… Am I really destined to be nothing?”
+
+PANEL 3 – Close-up of Leo’s fist tightening on his knee.
+
+Leo (thinking): “No… If the world won’t give me a path… I’ll carve one myself.”
+
+PANEL 4 – The spell book quivers faintly, vibrating against the wooden table.
+
+Sound effect: RMMMBBLLEE…
+
+PAGE 8 – The Awakening Sign ✨
+
+PANEL 1 – The book bursts open on its own, pages glowing with radiant golden light. Ancient words swirl into the air.
+
+PANEL 2 – Symbols and runes spiral around Leo like fireflies, filling the room with a living constellation.
+
+Leo (shocked, half-whispering): “H-Hey, wait—! Books don’t just… glow!”
+
+PANEL 3 – The walls shimmer as shadows of fox spirits flicker into view, their eyes glinting in the glow. They watch silently. 🦊
+
+Leo (thinking, trembling): “This… isn’t normal… is it?”
+
+PANEL 4 – Close-up of Leo’s face, half in awe, half in fear, illuminated by the light.
+
+Caption: “The book that should have been silent… had only just begun to whisper.”
+
+PAGE 9 – The Cliffhanger ⚡
+
+PANEL 1 – The spell book snaps shut with a heavy THUUD! The light vanishes instantly, plunging the room into darkness.
+
+PANEL 2 – Leo stares at it, breathing hard, sweat on his brow. The door slams open—Akiro rushes in, panic on his face.
+
+Akiro: “Leo! That light—what did you do?!”
+
+Leo (still trembling, but forcing a crooked smile): “Do I… look like someone who knows what he’s doing?”
+
+PANEL 3 – The camera pans down to the closed spell book. On its cover, a faint golden sigil — a winged cage — flickers… then fades. 🪽
+
+PANEL 4 (Final) – Wide shot of the town under the silver moon. From a rooftop, a shadowy figure watches, crimson eyes glowing faintly.
+
+Caption: “And so, in the stillness of night… the shadow of the unknown turned its gaze toward him.”
+
+`},
+      {id:3,title:"Chapter 2 — MOTIVATION", body:`PAGE 1 – Morning After the Ceremony
+
+PANEL 1 – Akiro sits slouched on his bed in a small wooden room. The morning light spills through the window, cutting across his troubled face. 🌅
+Caption: "The morning after the Awakening Ceremony…"
+
+Akiro (thinking): "Why… why didn’t we awaken…?"
+
+PANEL 2 – The door creaks open. Leo steps in casually, hands behind his head, wearing his usual easy smile.
+
+Leo: "Yo. Why the long face?"
+
+PANEL 3 – Akiro looks up sharply, frustration burning in his eyes.
+
+Akiro: "Leo… don’t you care what happened yesterday?"
+
+PANEL 4 – Close-up of Leo, his expression calm but steady, a quiet fire behind his words.
+
+Leo: "Doesn’t matter. With or without magic… we’ll get stronger. Together." ✊🔥
+
+PANEL 5 – Akiro blinks, then lets out a breath. His lips twitch into a reluctant smile.
+
+Akiro: "…You’re always so annoyingly sure of yourself."
+
+PAGE 2 – Heading to the Lake
+
+PANEL 1 – Wide shot of the boys walking a forest path, fishing rods slung over their shoulders. Birds scatter from the trees. 🕊️
+Caption: "Later that day…"
+
+PANEL 2 – The lake sparkles in the sunlight as it comes into view, serene and untouched. 🌊
+
+PANEL 3 – They sit side by side on the old dock, fishing rods dangling in the water. Silence, peaceful.
+
+PANEL 4 – Suddenly, Akiro grins mischievously and shoves Leo into the lake. 💦
+
+Sound effect: SPLAAASH!
+
+Akiro (laughing): "You’re way too serious sometimes!" 😂
+
+PANEL 5 – Leo bursts back up, water dripping, but smiling wide.
+
+Leo: "Oh, you’re dead now."
+
+PAGE 3 – The Discovery
+
+PANEL 1 – Akiro slips on the wet dock, falling to one knee. His hand brushes against something under the surface.
+
+Sound effect: CLINK…
+
+PANEL 2 – Close-up of his hand lifting a glowing gem necklace out of the shallow water. 💎✨
+
+PANEL 3 – Akiro stares at it, eyes wide with wonder.
+
+Akiro: "Leo! Look—this was just lying here!"
+
+Leo (grinning): "Heh. Looks like you struck gold."
+
+PANEL 4 – Without hesitation, Leo dives back into the lake dramatically, arms wide.
+
+Leo: "If you get treasure, then I want mine too!" 😆
+
+Akiro (half amused, half irritated): "You absolute idiot—get out of there!"
+
+PANEL 5 – Akiro grabs Leo by the collar, dragging him back onto the dock. Both are drenched and dripping.
+
+Akiro: "You’re like a child sometimes, you know that?" 🙄
+
+Leo (laughing): "Maybe… but that’s why life’s never boring."
+
+PAGE 4 – Closing Scene
+
+PANEL 1 – The two sit side by side again, wet clothes clinging to them. Between them, the gem necklace gleams faintly.
+
+PANEL 2 – Close-up: the gem’s glow intensifies, as though reacting to an unseen force. 🌌
+
+PANEL 3 (Final Panel) – Wide shot of the lake at sunset. In the treeline’s shadow, a pair of fox-like glowing eyes watches silently. 🦊👁️
+
+Caption: "Unknowingly… the boys had drawn the gaze of fate itself."`},
+      {id:4,title:"chapter 3 —The Darkness Before the Flames", body:`Episode 3 – “The Darkness Before the Flames” 🌑🔥
+PAGE 1 – Ominous Signs
+
+PANEL 1 – Morning bustle. Villagers at market, kids playing, animals grazing.
+Caption: "A day like any other… until the sky changed."
+
+PANEL 2 – Clouds roll in unnaturally fast, blotting out the sun. A chilling wind scatters fruit from stalls. 🌑💨
+
+Old Woman (shivering): "This… feels like the omen of old…"
+
+PANEL 3 – Dogs snarl, straining their chains. Horses buck wildly. Even the church bell swings on its own, tolling hollowly.
+
+PAGE 2 – The Demons Descend
+
+PANEL 1 – Wide shot. A guttural growl rumbles across the blackened sky. Villagers glance up.
+
+PANEL 2 – From the clouds, monstrous shadows descend—eyes burning red, horns twisted, claws dripping. 🔥
+
+Villager (screaming): "D-DEMONS!"
+
+PANEL 3 – Chaos explodes. Stalls shattered, crates smashed, villagers dragged screaming into the dark.
+
+PANEL 4 – A towering demon leader, jaw wreathed in fire, points toward the chapel.
+
+Demon Leader (roaring): "TEAR IT DOWN! THE LIGHT MUST FALL!"
+
+PAGE 3 – The Village Falls to Panic
+
+PANEL 1 – Demons crash into the church walls, sparks flying as priests inside desperately shield children.
+
+PANEL 2 – Leo and Akiro, still at the lake, stare at the distant smoke and hear the bell tolling like a cry for help.
+
+Akiro (clenching fists): "Leo… the village! The church—"
+
+Leo (eyes burning): "We can’t just stand here. We have to—"
+
+PANEL 3 – Suddenly, BOOOOOOM! The northern road explodes with light. ⚡
+
+PAGE 4 – The Mage Appears
+
+PANEL 1 – A cloaked figure emerges from smoke, azure robes flowing. Staff glowing with thunderous runes.
+
+PANEL 2 – With a single chant, he unleashes fire and ice in tandem—obliterating the first wave of demons. ❄️🔥
+
+PANEL 3 – Villagers stare in shock.
+
+Villager (awed): "A… Mage…!"
+
+PAGE 5 – The Knight Appears
+
+PANEL 1 – From the opposite road, a knight clad in radiant silver armor charges in.
+
+PANEL 2 – His sword cuts three demons in a single strike. His shield deflects burning claws, sparks flying.
+
+PANEL 3 – He stands firm beside the Mage, blade raised.
+
+Mage & Knight (together): "By light and steel—THIS VILLAGE SHALL NOT FALL!" ⚔️
+
+PAGE 6 – The Clash of Heroes
+
+PANEL 1 – Split-panel. The Mage summons blazing walls to shield the chapel. The Knight cleaves through anything that breaches. Their synergy is flawless.
+
+PANEL 2 – Guards and villagers, inspired, pick up arms again. Mothers shield their children as courage spreads.
+
+PANEL 3 – Wide shot. The two heroes stand as an unshakable wall while the village rallies behind them.
+
+PAGE 7 – Leo & Akiro’s Awakening
+
+PANEL 1 – Close on Leo and Akiro, watching from afar, trembling—not with fear, but awe.
+
+Akiro (whispering): "One day… we’ll stand like that too."
+
+PANEL 2 – Close on Leo’s fist, clenched. His spell book glimmers faintly at his side.
+
+Leo (determined): "No matter what they call us… we’ll find our strength. Together."
+
+PANEL 3 – Wide shot of the burning village, the clash of demons and heroes raging.
+
+Caption: "And on that night of fire and shadows… two boys found their reason to fight."`},
+      {id:5,title:"page 4 — Pride of the village", body:`🌙 Episode 4: The Pride of the Village 🌙
+
+The night after the demon attack, the village still trembled with unease. Yet within the old stone church, a rare warmth lingered.
+
+At the long wooden table, under flickering candlelight, two warriors sat side by side—one cloaked in silver robes that shimmered faintly with mana, the other armored in polished steel that gleamed like moonlight.
+
+🍲 Platters of roasted fish, steaming stew, and fresh bread were set before them. Outside, villagers whispered in awe of their saviors, but inside the church, silence pressed down like heavy air.
+
+Leo and Akiro fidgeted with their spoons, sneaking glances at the two men, their hearts pounding with both admiration and curiosity.
+
+👴 The Father, calm as ever, finally broke the silence. His smile was warm, almost nostalgic.
+Father (softly): “You two… why haven’t you come back for so long?”
+
+The words struck like thunder ⚡.
+
+Leo’s eyes widened. He leaned forward in disbelief.
+Leo (blurting): “Father… w-wait… you know them?!”
+
+The Father chuckled gently, sipping his wine as though revealing an old secret.
+Father: “Of course. Just like you two, they were once abandoned children. Picked up by this very church… trained under its care. But unlike most, their determination was unyielding. They refused to bow to despair. They fought, stumbled, bled—yet rose again. And in time, they became the pride of this village.”
+
+✨ Leo and Akiro froze, as though the very air had left their lungs.
+
+The mage gave a faint smile, eyes calm yet distant with memory.
+Mage: “It’s true. We were once just like you.”
+
+The knight slammed his gauntlet against the table with a hearty laugh that shook the dishes.
+Knight (Micha): “Hah! And now look at us! One serves among the Royal Knights, the other walks as the court’s mage. Never forget, boys—it was Father’s words that kept us alive. Without him, we’d be bones beneath the earth.”
+
+The Father’s eyes shone with pride.
+Father: “Yes… now they stand as the shield of the kingdom, protecting countless lives.”
+
+🔥 Leo’s chest burned, his hands trembling beneath the table. His voice cracked, but his spirit blazed.
+Leo (determined): “Then… I’ll do it too. I’ll rise higher than despair. I’ll be stronger than demons… than even you! Just watch me!”
+
+Akiro turned to him, startled—then, for the first time in days, the faintest smile touched his lips.
+
+The tension broke. Laughter filled the hall, deep and full, as stories of bloody battlefields and narrow victories were shared. Cups clinked together, stew vanished, and for a fleeting moment, the scars of demons felt far away.
+
+🌌 Later, as the candles dwindled to faint embers, Leo and Akiro sat in silence. Their hearts beat with new fire.
+
+For the first time since their humiliation at the mana test, hope flickered again. Proof stood before them—proof that even the abandoned could rise, that even the cursed could burn bright.`},
+      {id:6,title:"Extra chapter — Double faced continent", body:`🌍 Extra Chapter – The World of the Double Demon Face Planet
+
+In the endless fabric of the cosmos, there lies a world feared and revered alike—the Double Demon Face Planet. Ancient and unyielding, it bears the scars of countless ages, yet thrives in balance between creation and chaos. Its heart beats through four great continents, each forged by fate, each carrying the weight of destiny.
+
+✨ Velmora Continent – Cradle of Arcane Splendor
+
+Velmora is the land where mana flows as freely as rivers, where the very air hums with spellcraft. The skies shimmer in hues of blue and violet, streaked with runic constellations. Here, towers of wisdom pierce the clouds, carved with runes that blaze like stars.
+
+Velmora is the seat of arcane civilization, where mages are born, tested, and tempered. The greatest spellweavers walked these lands, shaping kingdoms with fire, storm, and light. Magic is not merely power here—it is faith, heritage, and destiny.
+
+⚔️ Caelthorn Continent – Bastion of Steel and Oaths
+
+Across the seas rises Caelthorn, where might is not measured by mana, but by the blade. Golden plains stretch endlessly, punctuated by castles of stone and banners that dance in the wind.
+
+Here dwell the knighthoods of legend, warriors sworn to kings and creeds. Clad in radiant armor, they uphold honor above life, their swords sharpened not for conquest but for sacrifice. Caelthorn is the unbreakable shield of the mortal world—its discipline, its courage, its enduring light against the tide of darkness.
+
+🌀 The Soul Realm – Wild Symphony of Man and Beast
+
+To the east lies a continent unlike any other—the Soul Realm, where the line between man and beast dissolves. Here, mortals bind their very souls with creatures of fang and feather, scale and claw. Wolves howl beside their human kin; serpents coil within warriors’ veins; hawks share sight with the eyes of hunters.
+
+They are warriors of instinct, feared as savage, yet revered as unshakable. To challenge one is to fight both man and beast—the unity of flesh and spirit made war-born.
+
+👁️ The Forsaken Realm – Throne of Eternal Night
+
+But all tremble before the Forsaken Realm, land of endless night. Black mountains claw at the sky; rivers of blood carve through ash-choked plains. Here dwells the Demon King, whose shadow has never been pierced by dawn.
+
+No mortal has seen his true form, and yet his will is felt across every kingdom. It is whispered that his gaze alone can unravel creation, and that his throne rests upon the bones of forgotten gods. His realm is the whisper of despair, the abyss where hope dies.
+
+⚡ The Legend of Micha – The Cursed Child Who Defied Fate
+
+Yet even in such a world of balance and terror, tales rise that defy despair. Among them is the legend of Micha—the cursed child of Velmora.
+
+Born beneath the towers of arcane glory, Micha was tested like every child. Yet his magic was wild, unstable, and untamed. His fire burned too hot, his lightning shattered stone, his mana tore itself apart. To the mages, he was a danger. To the priests, a curse. To the scholars, an omen of ruin.
+
+But Micha did not yield.
+
+On a sacred pilgrimage, he wandered into Caelthorn, the land of knights. There, for the first time, he felt calm. His raging mana, when guided by the discipline of sword and shield, found balance. His curse became his strength.
+
+Thus Micha, the outcast mage, cast aside robes of spellcraft and donned the armor of the knight. In discipline, he forged harmony; in steel, he found purpose.
+
+He rose not as a sorcerer of destruction, but as a knight whose blade burned with both steel and storm. Alongside his sworn companion, he became a protector of kingdoms, a shield against the tide of demons.
+
+🌌 Legacy
+
+The world remembers him as more than a hero. Micha was proof that even those forsaken by destiny could carve a path of greatness. To this day, his tale is told across Velmora’s towers and Caelthorn’s halls—that no curse is final, and no fate unchangeable.`},
+      {id:7,title:"chapter 5 — Burden", body:`Episode 5: The Rain’s Burden
+
+The heavens wept that night. Sheets of rain lashed against the old stone chapel, a relentless drumbeat that swallowed the quiet prayers of the priest within. The wooden doors groaned open, and Leo stepped inside, water running down his cloak, hair plastered to his forehead.
+
+The sanctuary was empty. Empty—except for the kneeling priest, whose lips moved silently in devotion.
+
+“Father,” Leo’s voice cracked like a blade unsheathed. “Where’s Akiro?”
+
+The priest looked up, and sorrow dimmed his eyes. He hesitated before answering, as if the truth itself was too cruel to speak.
+
+“He has not returned, child. Not since the ceremony.”
+
+The words cut deeper than any sword. Leo’s jaw tightened, fists balling until the leather of his gloves creaked. He turned toward the door, but the priest’s trembling hand caught his arm.
+
+“The storm grows wild, Leo. The forest devours the lost. If you go—”
+
+“I don’t care.” Leo tore free, his voice trembling with both fear and defiance. “He’s my brother. I will bring him back.”
+
+The doors slammed shut behind him, swallowed by the roaring storm.
+
+Deep within the forest, Akiro stumbled through the mud, every step heavy, every breath shallow. His soaked garments clung to him like chains, his fists torn and bloodied from lashing against trees and stone. The storm blurred his path, but it was not the rain that blinded him—it was despair.
+
+A sudden rustle. A wild boar, tusks glinting under a strike of lightning, burst from the underbrush. Akiro did not run. He let it come.
+
+With a guttural cry, he met the beast head-on, his fist slamming into its snout. The boar reeled, squealing into the storm. But before he could draw breath, a shadow leapt—fangs bared, eyes glowing like embers. A wolf.
+
+They crashed into the mud, thrashing, teeth snapping inches from his throat. Akiro’s hands gripped its throat, his arms burning as the beast writhed. It clawed at him, tore into him, but still he held. With a final desperate heave, he flung the wolf aside. It limped into the night, vanishing between the trees.
+
+Akiro remained, chest heaving, eyes wide. He looked down at his trembling, blood-smeared hands. The storm around him was nothing compared to the storm within.
+
+“Why… why me?” His voice cracked in the emptiness. “Why the red sphere? Why not Leo? Why am I always… the lesser one?”
+
+No answer came. Only the rain.
+
+He stumbled forward, directionless, the forest swallowing him whole.
+
+Back at the village’s edge, Leo ran through the storm, lantern in hand, its flame sputtering against the downpour. His voice tore into the night again and again:
+
+“Akiro!”
+
+No reply. Only the sound of water rushing in the ditches, the hiss of wind through the reeds, the mocking silence of absence. His chest heaved, not only from exhaustion, but from the dread that gnawed at him.
+
+At last, he reached the threshold of the forest. His lantern’s glow stretched only a few paces into the darkness. The storm clawed at him, yet his eyes burned with unwavering resolve.
+
+“Akiro… hold on. I’m coming.`},
+      {id:8,title:"chapter 6 — The jurney to Caelthorn ", body:`Episode 5: The Golden Gate of Caelthorn
+
+The storm showed no mercy.
+The rain lashed down like the tears of the heavens, relentless and cold, each drop drumming against Akiro’s weary body. His garments, torn from the claws of beasts, clung to him like a second skin. His fists—raw, bruised, and bleeding—hung at his side, trembling not from pain but from the weight of his own solitude.
+
+Each step through the mud was heavy, echoing a question that tormented his soul:
+
+Why… why does it always feel like I am left behind?
+
+The skies split open with thunder, and in that moment of divine fury, Akiro’s path revealed itself.
+Through the curtain of rain, there stood a gate—not of mortal craft, but of legend.
+
+The Golden Gate of Caelthorn.
+
+Its colossal frame rose into the storm, carved with the sigils of lions, swords, and radiant shields—eternal emblems of the Knight Kingdom. Even in the tempest, it glowed faintly, as though rejecting the darkness of the storm itself.
+
+Akiro’s breath caught in his throat. He staggered closer, his hand brushing the ancient engravings. The metal was cold, yet it hummed with a subtle power, as though aware of the burden he carried.
+
+He raised his bloodied fist and struck the gate.
+
+Bang… Bang.
+
+The sound echoed like a summons across realms.
+
+The gates creaked open, revealing a path bathed in golden torchlight. Beyond stretched the capital of Caelthorn—the bastion of knights. Soldiers marched with flawless precision, their armor polished to mirror the firelight, their swords gleaming like fragments of the sun. The air was thick with discipline, honor, and strength.
+
+Akiro stood still at the threshold, drenched and small against the majesty of this world. And then, like a blade cutting through his doubts, memory returned.
+
+Flashback: The Church Dining Hall
+
+The warmth of bread lingered on his lips as laughter filled the church hall. Micha’s sharp eyes, however, were fixed not on food, but on the old necklace Akiro wore.
+
+“Where did you get that?” Micha asked, his tone casual, but his gaze piercing.
+
+Akiro lowered his head. “It was my father’s. Or… that’s what I was told.”
+
+That night, when the church was silent and shadows danced in the candlelight, Micha stepped into Akiro’s room. The air shifted. His voice was low, deliberate.
+
+“Akiro… I know. You don’t have mana.”
+
+The words hit like a dagger. Akiro’s heart clenched, his secret laid bare.
+
+Micha’s gaze softened, though his tone carried steel.
+“But weakness is not your fate. You have something else. If you truly seek strength… you can join the Knights of Caelthorn.”
+
+Akiro’s eyes widened. “Knights? But… I’m not like them. I can’t—”
+
+Micha silenced him with a look, his silhouette burning against the candle’s glow.
+“I’m not forcing you. The path is yours to choose. But remember: strength wears many forms. Perhaps… yours was never meant to be mana.”
+
+With those words, Micha left him alone in the flickering dark, the necklace heavy in Akiro’s palm. Yet in that weight… burned the spark of possibility.
+
+Back to the Present
+
+Standing before the radiant gates, Akiro felt Micha’s words resound within him:
+
+“Perhaps yours was never meant to be mana…”
+
+He clenched his fists, rain dripping down his bruised knuckles. Then, with steady resolve, he stepped forward. His broken figure crossed into Caelthorn’s light, swallowed by the golden glow.
+
+Far away, another scene unfolded.
+
+Leo staggered through the storm, his voice hoarse as he cried out:
+“Akiro! Where are you?!”
+
+The tempest devoured his words, the rain washing his desperation into the earth. His fists trembled, not from cold, but from fear—the fear of losing his friend forever.
+
+The storm raged on.
+And beneath its wrath, two destinies divided—one drawn to the path of mages, the other to the path of knights.
+
+Thus began the first steps of Akiro’s hidden journey, his fate entwined with the shining kingdom of Caelthorn.`},
+      {id:4,title:"page 2 — MOTIVATION", body:`A stranger came shrouded in a cloak...`},
+      {id:4,title:"page 2 — MOTIVATION", body:`A stranger came shrouded in a cloak...`},
+      {id:4,title:"page 2 — MOTIVATION", body:`A stranger came shrouded in a cloak...`},
+      {id:4,title:"page 2 — MOTIVATION", body:`A stranger came shrouded in a cloak...`},
+      {id:4,title:"page 2 — MOTIVATION", body:`A stranger came shrouded in a cloak...`},
+      {id:4,title:"page 2 — MOTIVATION", body:`A stranger came shrouded in a cloak...`},
+      {id:4,title:"page 2 — MOTIVATION", body:`A stranger came shrouded in a cloak...`},
+      {id:4,title:"page 2 — MOTIVATION", body:`A stranger came shrouded in a cloak...`}
+      // more chapters here
+    ];
+
+    const libraryImages = [
+      "images/prologue-scene1.jpg",
+      "images/leo-baby.jpg",
+      "images/village-scene.jpg",
+      "images/mc-portrait.jpg"
+    ];
+
+    // State
+    let current = 0;
+    const listEl = document.getElementById('chapter-list');
+    const titleEl = document.getElementById('chapter-title');
+    const bodyEl = document.getElementById('chapter-body');
+    const progressBar = document.getElementById('progress-bar');
+    const loc = document.getElementById('loc');
+    const lastRead = document.getElementById('last-read');
+
+    function buildList(filter=''){
+      listEl.innerHTML='';
+      chapters.filter(c=> (c.title+c.body).toLowerCase().includes(filter.toLowerCase())).forEach(c=>{
+        const li=document.createElement('li');
+        li.className='chapter-item';
+        li.dataset.id=c.id;
+        li.innerHTML=`<div style="display:flex;justify-content:space-between"><div>${c.id}. ${c.title}</div><div class='meta'>${Math.max(1,Math.min(9,Math.round(c.body.length/60)))}m</div></div>`;
+        li.addEventListener('click',()=>openChapter(c.id));
+        listEl.appendChild(li);
+      });
+      highlightActive();
+    }
+
+    function highlightActive(){
+      document.querySelectorAll('.chapter-item').forEach(el=>el.classList.toggle('active', Number(el.dataset.id)===current));
+    }
+
+    function openChapter(i){
+      if(i<0||i>=chapters.length) return;
+      current=i;
+      const c=chapters[i];
+      titleEl.textContent = `${c.title}`;
+      bodyEl.innerHTML = `<p>${c.body.replace(/\n/g,'</p><p>')}</p>`;
+      updateProgress();
+      highlightActive();
+      localStorage.setItem('holybook.last',i);
+      lastRead.textContent = 'Last read: '+c.title;
+    }
+
+    function updateProgress(){
+      const pct = Math.round(((current+1)/chapters.length)*100);
+      progressBar.style.width = pct + '%';
+      loc.textContent = `${current+1} / ${chapters.length}`;
+    }
+
+    function buildLibrary(){
+      const grid = document.getElementById('image-grid');
+      grid.innerHTML = '';
+      libraryImages.forEach(src=>{
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = 'Story Illustration';
+        grid.appendChild(img);
+      });
+    }
+
+    document.getElementById('prev').addEventListener('click',()=>openChapter(current-1));
+    document.getElementById('next').addEventListener('click',()=>openChapter(current+1));
+
+    const fs = document.getElementById('font-size');
+    fs.addEventListener('input',e=>{bodyEl.style.fontSize = e.target.value + 'px'});
+
+    document.getElementById('search').addEventListener('input',e=>buildList(e.target.value));
+    document.getElementById('clear-search').addEventListener('click',()=>{document.getElementById('search').value='';buildList();});
+
+    const themeBtn = document.getElementById('toggle-theme');
+    function setTheme(dark){
+      if(dark) document.documentElement.setAttribute('data-theme','dark'), themeBtn.textContent='Light';
+      else document.documentElement.removeAttribute('data-theme'), themeBtn.textContent='Dark';
+      localStorage.setItem('holybook.dark', !!dark);
+    }
+    themeBtn.addEventListener('click',()=>setTheme(!document.documentElement.hasAttribute('data-theme')));
+    setTheme(localStorage.getItem('holybook.dark')==='true');
+
+    document.getElementById('toggle-library').addEventListener('click',()=>{
+      document.getElementById('reader').classList.toggle('hidden');
+      document.getElementById('library').classList.toggle('hidden');
+      buildLibrary();
+    });
+
+    buildList();
+    const saved = localStorage.getItem('holybook.last'); if(saved!==null){ openChapter(Number(saved)); } else { openChapter(0); }
+    // === TEXT-TO-SPEECH (Play / Pause) ===
+let speech = null;
+let isSpeaking = false;
+
+document.getElementById("play").addEventListener("click", () => {
+  if (isSpeaking) return; // prevent double start
+  const text = document.getElementById("chapter-body").innerText;
+  speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "en-US";
+  window.speechSynthesis.speak(speech);
+  isSpeaking = true;
+});
+
+document.getElementById("pause").addEventListener("click", () => {
+  if (isSpeaking) {
+    window.speechSynthesis.cancel(); // stop reading
+    isSpeaking = false;
+  }
+});
+
+// === BOOKMARKS ===
+const bookmarksList = document.getElementById("bookmarks");
+document.getElementById("bookmark-current").addEventListener("click", () => {
+  const title = document.getElementById("chapter-title").innerText;
+  const li = document.createElement("li");
+  li.className = "bookmark";
+  li.textContent = title;
+  li.addEventListener("click", () => {
+    // scroll back to reader
+    document.getElementById("reader").scrollIntoView({behavior:"smooth"});
+  });
+  bookmarksList.appendChild(li);
+});
+
+// === DOWNLOAD CURRENT CHAPTER ===
+document.getElementById("download-chapter").addEventListener("click", () => {
+  const title = document.getElementById("chapter-title").innerText;
+  const body = document.getElementById("chapter-body").innerText;
+  const blob = new Blob([title + "\n\n" + body], { type: "text/plain" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = title.replace(/\s+/g, "_") + ".txt";
+  link.click();
+});
+
+  </script>
+</body>
+</html>
